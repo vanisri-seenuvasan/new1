@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Summarizer - Smart Campus Assistant</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1a365d;
+            --primary-light: #2d4a8a;
+            --secondary: #2b6cb0;
+            --secondary-dark: #1e4e8c;
+            --accent: #38b2ac;
+            --accent-light: #81e6d9;
+            --success: #38a169;
+            --warning: #d69e2e;
+            --error: #e53e3e;
+            --light-bg: #f7fafc;
+            --panel-bg: #ffffff;
+            --light-text: #f8fafc;
+            --dark-text: #1a202c;
+            --muted-text: #4a5568;
+            --grey-light: #e2e8f0;
+            --grey-medium: #cbd5e1;
+            --radius-sm: 10px;
+            --radius-md: 14px;
+            --shadow: 0 8px 24px rgba(26, 32, 44, 0.08);
+            --transition: all 0.25s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: radial-gradient(1200px 600px at 20% -10%, #ebf8ff 0%, transparent 40%),
+                        radial-gradient(1000px 500px at 120% 10%, #e6fffa 0%, transparent 35%),
+                        var(--light-bg);
+            color: var(--dark-text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: left;
+            padding: 20px 25px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: var(--light-text);
+            border-radius: var(--radius-md);
+            margin-bottom: 25px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 6px solid var(--accent);
+        }
+        
+        .header-content h1 {
+            font-size: 1.8rem;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+        
+        .header-content p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+            max-width: 700px;
+            line-height: 1.5;
+            color: #e2e8f0;
+        }
+        
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            text-decoration: none;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+            font-weight: 600;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 25px;
+        }
+        
+        .summary-section {
+            background: var(--panel-bg);
+            border-radius: var(--radius-md);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--grey-light);
+        }
+        
+        .sidebar {
+            background: var(--panel-bg);
+            border-radius: var(--radius-md);
+            padding: 22px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--grey-light);
+            border-top: 6px solid var(--secondary);
+        }
+        
+        h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--grey-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .controls {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 25px;
+            border: 1px solid var(--grey-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        button {
+            padding: 12px 24px;
+            background: var(--secondary);
+            color: var(--light-text);
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(43, 108, 176, 0.15);
+        }
+        
+        button:hover {
+            background: var(--secondary-dark);
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .action-btn {
+            background: var(--accent);
+        }
+        
+        .action-btn:hover {
+            background: #2c7a7b;
+        }
+        
+        .secondary-btn {
+            background: white;
+            color: var(--secondary);
+            border: 1px solid var(--grey-medium);
+        }
+        
+        .secondary-btn:hover {
+            background: #f0f7ff;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+            color: var(--muted-text);
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .typing-dots {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin: 20px 0;
+        }
+        
+        .typing-dot {
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            background-color: var(--secondary);
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        
+        .summary-container {
+            display: none;
+        }
+        
+        .summary-container.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .summary-content {
+            background: white;
+            border-radius: var(--radius-sm);
+            padding: 30px;
+            line-height: 1.8;
+            color: var(--dark-text);
+            border: 1px solid var(--grey-light);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .summary-content h3 {
+            color: var(--primary);
+            margin: 25px 0 15px 0;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--grey-light);
+        }
+        
+        .summary-content h3:first-child {
+            margin-top: 0;
+        }
+        
+        .summary-content p {
+            margin-bottom: 15px;
+        }
+        
+        .summary-content ul, .summary-content ol {
+            margin-left: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .summary-content li {
+            margin-bottom: 8px;
+        }
+        
+        .summary-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--grey-light);
+            color: var(--muted-text);
+            font-size: 0.9rem;
+        }
+        
+        .features {
+            margin-top: 25px;
+        }
+        
+        .feature-list {
+            list-style: none;
+        }
+        
+        .feature-list li {
+            padding: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: var(--transition);
+            color: var(--muted-text);
+        }
+        
+        .feature-list li:hover {
+            transform: translateX(5px);
+        }
+        
+        .feature-list i {
+            color: var(--secondary);
+            font-size: 1.2rem;
+            width: 24px;
+        }
+        
+        .upload-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: var(--radius-sm);
+            border: 2px dashed var(--grey-medium);
+            transition: var(--transition);
+        }
+        
+        .upload-section:hover {
+            border-color: var(--accent);
+            background: #f0f9ff;
+        }
+        
+        .upload-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .upload-form input[type="file"] {
+            padding: 12px;
+            border: 1px dashed #ccc;
+            border-radius: 5px;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .upload-status {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            display: none;
+        }
+        
+        .upload-status.success {
+            background: #e8f5e9;
+            color: var(--success);
+            border-left: 4px solid var(--success);
+            display: block;
+        }
+        
+        .upload-status.error {
+            background: #ffebee;
+            color: var(--error);
+            border-left: 4px solid var(--error);
+            display: block;
+        }
+        
+        .upload-status.info {
+            background: #e3f2fd;
+            color: var(--secondary);
+            border-left: 4px solid var(--secondary);
+            display: block;
+        }
+        
+        .info-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f9ff;
+            border-radius: var(--radius-sm);
+            border-left: 4px solid var(--accent);
+        }
+        
+        .info-box h4 {
+            color: var(--primary);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .info-box p {
+            font-size: 0.9rem;
+            color: var(--muted-text);
+        }
+        
+        footer {
+            text-align: center;
+            padding: 25px 0;
+            margin-top: 40px;
+            color: var(--muted-text);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--grey-light);
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                order: 2;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+            
+            header {
+                padding: 20px;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .header-content h1 {
+                font-size: 1.5rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                gap: 15px;
+                align-items: stretch;
+            }
+            
+            button {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .summary-meta {
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1><i class="fas fa-file-contract"></i> Document Summarizer</h1>
+                <p>Generate comprehensive summaries of your uploaded study materials. Get key insights and main points from your documents.</p>
+            </div>
+            <a href="/" class="back-btn">
+                <i class="fas fa-arrow-left"></i> Back to Chat
+            </a>
+        </header>
+        
+        <div class="main-content">
+            <main class="summary-section">
+                <h2><i class="fas fa-chart-line"></i> Generate Summary</h2>
+                
+                <div class="controls">
+                    <div>
+                        <p style="color: var(--muted-text); margin-bottom: 5px;">Create a comprehensive summary of all uploaded documents</p>
+                    </div>
+                    <button id="generateSummaryBtn" class="action-btn">
+                        <i class="fas fa-magic"></i> Generate Summary
+                    </button>
+                </div>
+                
+                <div class="loading" id="loadingIndicator">
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                    <p>Analyzing your documents and generating summary...</p>
+                    <p style="font-size: 0.9rem; color: var(--muted-text); margin-top: 10px;">
+                        This may take a moment as we process all uploaded materials.
+                    </p>
+                </div>
+                
+                <div class="summary-container" id="summaryContainer">
+                    <div class="summary-content" id="summaryContent">
+                        <!-- Summary will be inserted here -->
+                    </div>
+                    
+                    <div class="summary-meta">
+                        <div>
+                            <i class="fas fa-clock"></i> Generated just now
+                        </div>
+                        <button id="copySummaryBtn" class="secondary-btn">
+                            <i class="fas fa-copy"></i> Copy Summary
+                        </button>
+                    </div>
+                </div>
+            </main>
+            
+            <aside class="sidebar">
+                <h2><i class="fas fa-info-circle"></i> How It Works</h2>
+                <p>The summarizer analyzes all your uploaded documents and extracts key information, concepts, and main points.</p>
+                
+                <div class="features">
+                    <h3><i class="fas fa-star"></i> Summary Includes</h3>
+                    <ul class="feature-list">
+                        <li><i class="fas fa-book"></i> Main topics and themes</li>
+                        <li><i class="fas fa-lightbulb"></i> Key concepts & definitions</li>
+                        <li><i class="fas fa-chart-bar"></i> Important facts & figures</li>
+                        <li><i class="fas fa-check-circle"></i> Practical applications</li>
+                        <li><i class="fas fa-clipboard-check"></i> Conclusions & recommendations</li>
+                    </ul>
+                </div>
+                
+                <div class="upload-section">
+                    <h3><i class="fas fa-upload"></i> Upload More Materials</h3>
+                    <p style="font-size: 0.9rem; margin-bottom: 12px; color: var(--muted-text);">
+                        Upload PDF documents to include in the summary
+                    </p>
+                    <form id="uploadForm" class="upload-form" enctype="multipart/form-data">
+                        <input type="file" name="file" accept=".pdf,.ppt,.pptx,.doc,.docx" required>
+                        <button type="submit" class="action-btn" style="width: 100%;">
+                            <i class="fas fa-cloud-upload-alt"></i> Upload Document
+                        </button>
+                    </form>
+                    <div id="uploadStatus" class="upload-status" role="alert"></div>
+                </div>
+                
+                <div class="info-box">
+                    <h4><i class="fas fa-lightbulb"></i> Tips for Best Results</h4>
+                    <p>
+                        • Upload comprehensive study materials<br>
+                        • Ensure documents are text-readable (not scanned images)<br>
+                        • The more content you provide, the better the summary<br>
+                        • Use summaries for quick review and exam preparation
+                    </p>
+                </div>
+            </aside>
+        </div>
+        
+        <footer>
+            <p>Smart Campus Assistant | Document Summarizer | Powered by AI Analysis</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM elements
+            const generateSummaryBtn = document.getElementById('generateSummaryBtn');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const summaryContainer = document.getElementById('summaryContainer');
+            const summaryContent = document.getElementById('summaryContent');
+            const copySummaryBtn = document.getElementById('copySummaryBtn');
+            const uploadForm = document.getElementById('uploadForm');
+            const uploadStatus = document.getElementById('uploadStatus');
+            
+            // Generate summary
+            generateSummaryBtn.addEventListener('click', async function() {
+                // Show loading
+                loadingIndicator.classList.add('show');
+                summaryContainer.classList.remove('show');
+                
+                try {
+                    const response = await fetch('/summarize', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({})
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`Server error: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    
+                    // Display summary
+                    const summary = data.summary || "No summary generated.";
+                    
+                    // Format the summary text (preserve markdown-like formatting)
+                    let formattedSummary = summary
+                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/\n/g, '<br>')
+                        .replace(/### (.*?)(<br>|$)/g, '<h3>$1</h3>')
+                        .replace(/## (.*?)(<br>|$)/g, '<h3>$1</h3>')
+                        .replace(/# (.*?)(<br>|$)/g, '<h3>$1</h3>')
+                        .replace(/\* (.*?)(<br>|$)/g, '<li>$1</li>')
+                        .replace(/<li>/g, '<ul><li>')
+                        .replace(/<\/li><br>/g, '</li></ul><br>')
+                        .replace(/<\/li>$/g, '</li></ul>');
+                    
+                    // Handle numbered lists
+                    formattedSummary = formattedSummary.replace(/(\d+)\. (.*?)(<br>|$)/g, '<li>$2</li>');
+                    
+                    summaryContent.innerHTML = formattedSummary;
+                    
+                    // Hide loading and show summary
+                    loadingIndicator.classList.remove('show');
+                    summaryContainer.classList.add('show');
+                    
+                } catch (error) {
+                    console.error('Error generating summary:', error);
+                    loadingIndicator.classList.remove('show');
+                    summaryContent.innerHTML = `<p style="color: var(--error);">Error: ${error.message}</p>
+                                              <p>Please make sure you have uploaded documents first.</p>`;
+                    summaryContainer.classList.add('show');
+                }
+            });
+            
+            // Copy summary to clipboard
+            copySummaryBtn.addEventListener('click', function() {
+                const textToCopy = summaryContent.innerText || summaryContent.textContent;
+                
+                navigator.clipboard.writeText(textToCopy)
+                    .then(() => {
+                        const originalText = copySummaryBtn.innerHTML;
+                        copySummaryBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                        copySummaryBtn.style.background = 'var(--success)';
+                        
+                        setTimeout(() => {
+                            copySummaryBtn.innerHTML = originalText;
+                            copySummaryBtn.style.background = '';
+                        }, 2000);
+                    })
+                    .catch(err => {
+                        console.error('Failed to copy:', err);
+                        alert('Failed to copy summary to clipboard.');
+                    });
+            });
+            
+            // Handle document uploads
+            uploadForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(uploadForm);
+                uploadStatus.textContent = 'Uploading and processing document...';
+                uploadStatus.className = 'upload-status info';
+                
+                try {
+                    const response = await fetch('/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const data = await response.json();
+                    if (response.ok) {
+                        uploadStatus.textContent = data.message || 'Document uploaded successfully!';
+                        uploadStatus.className = 'upload-status success';
+                    } else {
+                        uploadStatus.textContent = data.error || 'Upload failed.';
+                        uploadStatus.className = 'upload-status error';
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    uploadStatus.textContent = 'Upload failed. Please check your connection.';
+                    uploadStatus.className = 'upload-status error';
+                }
+                
+                setTimeout(() => {
+                    uploadForm.reset();
+                }, 3000);
+            });
+        });
+    </script>
+</body>
+</html>
